@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GitHub Stub</title>
+<style>
+*{box-sizing:border-box}body{font:16px system-ui,sans-serif;color:#18212b;background:#fafafa;max-width:900px;margin:36px auto;padding:0 18px}h1{font-size:25px;margin:0 0 20px}label{font-weight:600;font-size:14px;display:block;margin:14px 0 5px}input,select,textarea,button{font:inherit;border:1px solid #ccc;border-radius:7px;padding:10px;background:white;color:inherit}input,select,textarea{width:100%;min-width:0}button{cursor:pointer;font-weight:600;white-space:nowrap}button:disabled{opacity:.45;cursor:default}button.primary{background:#172b3f;color:white;border-color:#172b3f}.row{display:flex;gap:8px;align-items:center}.row input,.row select{flex:1}textarea,pre{font:13px ui-monospace,monospace}textarea{resize:vertical;min-height:130px}details{margin:10px 0;color:#52606e}summary{cursor:pointer;font-size:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f0f2f4;border-radius:7px;padding:12px;max-height:55vh;overflow:auto}small{color:#52606e}#status{font-size:14px;min-height:22px;margin:8px 0}.error{color:#a12828}a{color:#235587}.foot{margin-top:22px}#copy{margin-left:auto;font-size:13px}#source{max-height:320px}#run{width:100%;margin-top:12px}#sourceLink{font-size:13px} @media(max-width:500px){body{margin:20px auto}}
+</style>
+<h1>GitHub Stub <small style="font-size:12px;font-weight:400">v0.1</small></h1>
+<form id="openForm">
+<label for="repo">Repository</label>
+<div class="row"><input id="repo" type="url" placeholder="https://github.com/owner/repo" value="https://github.com/madler/zlib" required><button id="open">Open</button></div>
+</form>
+<div id="status" role="status">Open a public repository to select code.</div>
+<section id="workspace" hidden>
+<label for="target">Source to run</label>
+<select id="target"></select>
+<div class="row"><small id="revision"></small><a id="sourceLink" target="_blank" rel="noopener">View original</a></div>
+<label for="driver">What should it do? <small>Driver (C/C++)</small></label>
+<textarea id="driver" spellcheck="false" placeholder="Write main() to call the selected function and check its output."></textarea>
+<details><summary>Replacements &amp; build options</summary>
+<label for="stub">Replacement code (optional)</label><textarea id="stub" spellcheck="false" placeholder="Implement missing functions here."></textarea>
+<label for="extra">Additional original source paths (one per line)</label><textarea id="extra" style="min-height:65px" spellcheck="false"></textarea>
+<label for="cflags">Compiler flags</label><input id="cflags" value="" placeholder="-Iinclude -DMODE=1">
+<label for="ldflags">Linker flags</label><input id="ldflags" placeholder="-lm -lz">
+</details>
+<button id="run" class="primary" disabled>Run</button>
+<small id="runner"></small>
+</section>
+<div class="row" style="margin-top:16px"><strong>Result</strong><button id="copy" disabled>Copy</button></div>
+<pre id="log">No execution yet.</pre>
+<div class="foot"><a href="investigation.json">RSM question tree (JSON)</a> · <a href="https://github.com/JadanPoll/-Frontier.Github_Stub">Source &amp; runner setup</a></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+let selected=null,ready=false,busy=false,epoch=0;
+function status(s,bad=false){$('status').textContent=s;$('status').className=bad?'error':'';}
+function log(s){$('log').textContent=s;$('copy').disabled=false;}
+function sync(){ $('run').disabled=!ready||busy||!selected||!$('target').value||!$('driver').value.trim(); }
+async function api(path){const r=await fetch('https://api.github.com'+path);if(!r.ok)throw Error('GitHub HTTP '+r.status+' — '+path);return r.json();}
+function parseRepo(s){const u=new URL(s);if(u.protocol!=='https:'||u.hostname!=='github.com'||u.username||u.password||u.port)throw Error('Use a public https://github.com/owner/repo URL.');const a=u.pathname.split('/').filter(Boolean);if(a.length!==2)throw Error('Enter the repository root URL; select the file after opening.');const repo=a[1].replace(/\.git$/,'');if(!/^[\w.-]+$/.test(a[0])||!/^[\w.-]+$/.test(repo))throw Error('Invalid repository name.');return a[0]+'/'+repo;}
+function sourceChanged(){if(!selected)return;const path=$('target').value;$('sourceLink').href='https://github.com/'+selected.repo+'/blob/'+selected.sha+'/'+path.split('/').map(encodeURIComponent).join('/');sync();}
+$('openForm').onsubmit=async e=>{e.preventDefault();const token=++epoch;selected=null;$('workspace').hidden=true;sync();$('open').disabled=true;status('Discovering repository…');try{const repo=parseRepo($('repo').value);const info=await api('/repos/'+repo);const commit=await api('/repos/'+repo+'/commits/'+encodeURIComponent(info.default_branch));const tree=await api('/repos/'+repo+'/git/trees/'+commit.commit.tree.sha+'?recursive=1');if(token!==epoch)return;if(tree.truncated)throw Error('GitHub returned an incomplete tree. Large repository discovery is not implemented yet.');const files=tree.tree.filter(f=>f.type==='blob'&&/\.(c|cc|cpp|cxx|C)$/.test(f.path)).map(f=>f.path).sort();if(!files.length)throw Error('No C/C++ translation units found.');selected={repo,sha:commit.sha};$('target').replaceChildren(...files.map(f=>new Option(f,f)));$('revision').textContent=commit.sha.slice(0,12);$('workspace').hidden=false;status(files.length+' C/C++ source files found');if(repo.toLowerCase()==='madler/zlib'&&files.includes('uncompr.c')&&!$('driver').value.trim()){$('target').value='uncompr.c';$('driver').value='#include <stdio.h>\n#include <string.h>\n#include <zlib.h>\nint main(void) {\n  const unsigned char in[]={120,156,115,43,202,207,43,201,76,45,178,82,72,76,46,41,77,204,81,72,73,77,206,207,45,40,74,45,46,206,204,207,227,2,0,188,224,11,195};\n  unsigned char out[128]={0}; unsigned long n=sizeof(out), m=sizeof(in);\n  int rc=uncompress2(out,&n,in,&m);\n  int match=n==31 && !memcmp(out,"Frontier: actual decompression\\n",31);\n  printf("status=%d bytes=%lu match=%d\\n",rc,n,match);\n  return !(rc==Z_OK && match);\n}';$('ldflags').value='-lz';}sourceChanged();}catch(err){if(token===epoch){status(err.message,true);log(err.message);}}finally{if(token===epoch)$('open').disabled=false;}};
+$('repo').oninput=()=>{epoch++;selected=null;$('workspace').hidden=true;$('open').disabled=false;status('Open the repository to select code.');sync();};
+$('target').onchange=sourceChanged;$('driver').oninput=sync;
+$('run').onclick=async()=>{if(busy||!selected||!ready)return;busy=true;sync();log('Acquiring pinned source, compiling, linking and running…');const snapshot={...selected,target:$('target').value,driver:$('driver').value,stub:$('stub').value,extra:$('extra').value.split(/\n/).map(x=>x.trim()).filter(Boolean),cflags:$('cflags').value,ldflags:$('ldflags').value};try{const r=await fetch('/api/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(snapshot)});const data=await r.json();log(JSON.stringify(data,null,2));status(data.status==='driver_passed'?'Driver passed — for this witness only.':(data.barrier?.stage||'Runner')+': '+data.status,data.status!=='driver_passed');}catch(e){status('Runner unavailable',true);log(String(e));}finally{busy=false;sync();}};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('log').textContent);$('copy').textContent='Copied';setTimeout(()=>$('copy').textContent='Copy',900);}catch{status('Clipboard unavailable; select and copy the report.',true);}};
+(async()=>{try{const r=await fetch('/api/health');const x=await r.json();ready=r.ok&&x.runner==='github-stub';}catch{}$('runner').textContent=ready?'Local runner connected. Execute only reviewed repositories and drivers in an isolated environment.':'Discovery only. Native execution requires python3 serve.py on a Linux runner.';sync();})();
+</script></html>

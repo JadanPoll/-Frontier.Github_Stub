@@ -1,0 +1,324 @@
+{
+  "id": "github-stub",
+  "title": "GitHub Stub — extracting executable software capabilities",
+  "sources": [
+    {
+      "id": "RSM",
+      "title": "The Richer Scientific Method",
+      "url": "https://github.com/JadanPoll/Learning_Visualizations_Taxonomy/blob/main/Navigationals/The_Richer_Scientific_Method.md"
+    },
+    {
+      "id": "V-BUILD",
+      "title": "Vivado source rebuild",
+      "url": "https://github.com/JadanPoll/Vivado/blob/main/frontier/build-from-source.sh"
+    },
+    {
+      "id": "V-LOCK",
+      "title": "Vivado source lock",
+      "url": "https://github.com/JadanPoll/Vivado/blob/main/frontier/source-lock.json"
+    },
+    {
+      "id": "V-WORKER",
+      "title": "Vivado PNR worker",
+      "url": "https://github.com/JadanPoll/Vivado/blob/main/PRODUCTION_GRADE/pnr-worker.js"
+    },
+    {
+      "id": "M-BARE",
+      "title": "Makerchip bare-metal CXXRTL port",
+      "url": "https://github.com/JadanPoll/Research.makerchip_vizinteract/blob/main/cxxrtl_bare_baremetal.h"
+    },
+    {
+      "id": "M-SERV",
+      "title": "SERV driver and RF timing",
+      "url": "https://github.com/JadanPoll/Research.makerchip_vizinteract/blob/main/StandAlone/SERV.md"
+    },
+    {
+      "id": "M-BOX",
+      "title": "CXXRTL blackbox interfaces",
+      "url": "https://github.com/JadanPoll/Research.makerchip_vizinteract/blob/main/cxxrtl_command_syntax.txt"
+    },
+    {
+      "id": "LLVM",
+      "title": "LLVM function extraction",
+      "url": "https://llvm.org/docs/CommandGuide/llvm-extract.html"
+    },
+    {
+      "id": "UTBOT",
+      "title": "UTBotCpp test generation and stubs",
+      "url": "https://github.com/UnitTestBot/UTBotCpp"
+    },
+    {
+      "id": "HAL",
+      "title": "HALucinator firmware rehosting",
+      "url": "https://www.usenix.org/conference/usenixsecurity20/presentation/clements"
+    },
+    {
+      "id": "ZLIB",
+      "title": "zlib v1.3.1 uncompr.c",
+      "url": "https://github.com/madler/zlib/blob/v1.3.1/uncompr.c"
+    },
+    {
+      "id": "PROBE",
+      "title": "Reproduction protocol",
+      "url": "https://github.com/JadanPoll/-Frontier.Github_Stub/blob/main/experiments/zlib-boundary.sh"
+    },
+    {
+      "id": "V-UI",
+      "title": "Vivado repository-first UI",
+      "url": "https://github.com/JadanPoll/Vivado/blob/main/FINAL/index.html"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "ROOT",
+      "question": "Can I take any interesting part of a repository and make it independently executable?",
+      "answer": [
+        "The parent ambition is a software experimental instrument: choose actual original code and a behavior of interest, preserve it while replacing irrelevant or unavailable machinery, or report exactly where the attempted execution stops. The scope is an ambition, not a claim of universal solvability."
+      ],
+      "references": [
+        {
+          "source_id": "RSM",
+          "level": "inspected"
+        }
+      ],
+      "entry": false
+    },
+    {
+      "id": "GOAL",
+      "parent_id": "ROOT",
+      "question": "What do I really need to run when I say I want to run a function?",
+      "answer": [
+        "Specify a source revision, target and observable behavior (input/output, effects, timing or state). A selected function is not necessarily a closed computational unit; a driver, initialization, global state and data may matter. Start with a concrete user-selected witness, not an automatically generated assertion."
+      ],
+      "references": [
+        {
+          "source_id": "RSM",
+          "level": "inspected"
+        },
+        {
+          "source_id": "M-SERV",
+          "level": "inspected"
+        }
+      ]
+    },
+    {
+      "id": "FRONTIER",
+      "parent_id": "ROOT",
+      "question": "How much of the original system must come along with the interesting part?",
+      "answer": [
+        "Model an execution as original target + retained dependencies + replacement environment + initial state + stimulus + observation. The useful boundary is relative to the observation. Call reachability alone misses global data, function pointers, initialization, generated headers, external state, callbacks, ABI and timing. Refine the model only when a real barrier demands it. RSM-03, RSM-10.03."
+      ],
+      "references": [
+        {
+          "source_id": "RSM",
+          "level": "inspected"
+        },
+        {
+          "source_id": "M-SERV",
+          "level": "inspected"
+        }
+      ]
+    },
+    {
+      "id": "C-CASE",
+      "parent_id": "FRONTIER",
+      "question": "Can we make C and C++ code run without building the whole original project?",
+      "answer": [
+        "First try native compilation of chosen translation units with their real flags and headers, link only the needed objects, and supply an explicit driver. Compiler and linker diagnostics reveal obstacles before writing any call-graph machinery. LLVM extraction becomes relevant if translation-unit and linker granularity are insufficient; C++ constructors, templates and vtables need separate evidence."
+      ],
+      "references": [
+        {
+          "source_id": "LLVM",
+          "level": "candidate"
+        },
+        {
+          "source_id": "V-BUILD",
+          "level": "inspected"
+        }
+      ]
+    },
+    {
+      "id": "MAKER",
+      "parent_id": "C-CASE",
+      "question": "How did Makerchip already make substantial C++ work without a standard library?",
+      "answer": [
+        "The bare-metal CXXRTL header explicitly targets -nostdlib and substitutes minimal STL machinery, allocation and computational operations. Its std::string is deliberately empty and debug collection is a no-op. These are conditional substitutions, not general implementations.",
+        "CXXRTL also documents blackbox interfaces/factory functions: replace a component behind an explicit typed boundary. SERV's custom driver supplies instruction/data buses, SRAM, UART and interrupt behavior. Its documented one-cycle instruction-bus ACK error demonstrates why successful execution alone is inadequate."
+      ],
+      "references": [
+        {
+          "source_id": "M-BARE",
+          "level": "inspected"
+        },
+        {
+          "source_id": "M-BOX",
+          "level": "inspected"
+        },
+        {
+          "source_id": "M-SERV",
+          "level": "inspected"
+        }
+      ]
+    },
+    {
+      "id": "VIVADO",
+      "parent_id": "C-CASE",
+      "question": "How did Vivado get native machinery working despite missing and incompatible dependencies?",
+      "answer": [
+        "The build recipe compiles native bbasm, reconstructs unavailable chip metadata from pinned inputs, cross-compiles Boost/nextpnr and prjxray with Emscripten, and provides CMake discovery substitutes. The worker supplies files and WASI proc_exit and captures aborts. These are examples of reconstructing the build and runtime environment rather than blindly stubbing algorithmic dependencies.",
+        "The build workflow is present; no CI run or hardware result was independently reproduced in this investigation."
+      ],
+      "references": [
+        {
+          "source_id": "V-BUILD",
+          "level": "inspected"
+        },
+        {
+          "source_id": "V-LOCK",
+          "level": "inspected"
+        },
+        {
+          "source_id": "V-WORKER",
+          "level": "inspected"
+        }
+      ]
+    },
+    {
+      "id": "ALT",
+      "parent_id": "ROOT",
+      "question": "Can existing tools do the difficult parts for us?",
+      "answer": [
+        "Compare ordinary compiler/linker selection, llvm-extract (function-level LLVM module extraction), UTBotCpp (C/C++ symbolic test generation and stubs), and HALucinator (firmware rehosting through HAL handlers). These have different assumptions and may complement rather than replace one another. First inspect UTBot's concrete harness/stub generation before inventing a signature inference engine. RSM-02.04."
+      ],
+      "references": [
+        {
+          "source_id": "LLVM",
+          "level": "candidate"
+        },
+        {
+          "source_id": "UTBOT",
+          "level": "candidate"
+        },
+        {
+          "source_id": "HAL",
+          "level": "candidate"
+        }
+      ]
+    },
+    {
+      "id": "CONTRACT",
+      "parent_id": "FRONTIER",
+      "question": "When can a dependency be removed, replayed, mocked or must it remain real?",
+      "answer": [
+        "A dependency can be omitted if the selected observation is insensitive to it; a diagnostic-only call may be a no-op; a data source can replay known fixtures; a stateful service needs a model; an essential computation may need the original library. Treat an unmodeled reachable call as a diagnostic barrier, not a fabricated success. Test alternate implementations against independent witnesses."
+      ],
+      "references": [
+        {
+          "source_id": "M-BARE",
+          "level": "inspected"
+        },
+        {
+          "source_id": "M-SERV",
+          "level": "inspected"
+        },
+        {
+          "source_id": "ZLIB",
+          "level": "inspected"
+        }
+      ]
+    },
+    {
+      "id": "CERT",
+      "parent_id": "ROOT",
+      "question": "How do we tell that the extracted software actually works?",
+      "answer": [
+        "Distinguish compile/link success, runtime reachability, and behavior agreement with an oracle. Record revision, compiler flags, driver, replacement identities, observed output and limitations. A passing driver supports only its exercised scenarios; stubbed output is not evidence of original behavior. RSM-01.04, RSM-10.05."
+      ],
+      "references": [
+        {
+          "source_id": "RSM",
+          "level": "inspected"
+        },
+        {
+          "source_id": "ZLIB",
+          "level": "inspected"
+        }
+      ]
+    },
+    {
+      "id": "ZLIB",
+      "parent_id": "CERT",
+      "question": "Can we extract a real decompressor entry point and learn which dependencies are essential?",
+      "answer": [
+        "Local experiment, GCC 14.2.0 and host zlib 1.3.1: compiled a transcription of the upstream v1.3.1 uncompr.c (comments removed; function bodies retained) with -ffunction-sections/-fdata-sections and linked with --gc-sections. Input was a 39-byte zlib stream for the independently known 31-byte text 'Frontier: actual decompression\\n'.",
+        "No zlib link: undefined inflateInit_, inflate, inflateEnd. Trivial replacements returned Z_OK/Z_STREAM_END: link and run succeeded, uncompress2 reported status=0 but consumed=0 bytes=0 match=0; oracle exit=1. Linking the real zlib library: status=0 consumed=39 bytes=31 match=1; oracle exit=0.",
+        "Certificate: the linker found the needed boundary in this build, and a successful API return was insufficient to demonstrate decompression. This does not certify general C extraction or full zlib correctness. No full upstream build or source-level call graph was required."
+      ],
+      "references": [
+        {
+          "source_id": "ZLIB",
+          "level": "inspected"
+        },
+        {
+          "source_id": "PROBE",
+          "level": "candidate"
+        }
+      ]
+    },
+    {
+      "id": "BLOCK",
+      "parent_id": "ROOT",
+      "question": "What precisely is stopping me from running this selected code?",
+      "answer": [
+        "Report the earliest observed blocking stage (source acquisition, build prerequisites, compilation, linking, initialization/runtime, behavior mismatch), its exact command, diagnostic, unresolved symbol where known and possible next intervention. An error is an observed barrier for this attempted configuration, not proof that the ambition is impossible. Reopen when a competing intervention could eliminate it."
+      ],
+      "references": [
+        {
+          "source_id": "RSM",
+          "level": "inspected"
+        },
+        {
+          "source_id": "V-WORKER",
+          "level": "inspected"
+        }
+      ]
+    },
+    {
+      "id": "NEXT",
+      "parent_id": "ROOT",
+      "question": "What is the cheapest next experiment that could invalidate our approach?",
+      "answer": [
+        "Use the probe on a user-relevant, nontrivial actual C/C++ subsystem with stateful or indirect dependencies. Candidate: a selected prjxray bitstream/packet operation from Vivado's pinned upstream, compared against known data. Compare native link selection with LLVM extraction only if the first approach hits a granularity barrier. Measure manual interventions and whether a real output oracle discriminates bad stubs. Do not build a generic UI or static call-graph service before this evidence."
+      ],
+      "references": [
+        {
+          "source_id": "V-LOCK",
+          "level": "inspected"
+        },
+        {
+          "source_id": "LLVM",
+          "level": "candidate"
+        },
+        {
+          "source_id": "RSM",
+          "level": "inspected"
+        }
+      ]
+    },
+    {
+      "id": "UI",
+      "parent_id": "ROOT",
+      "question": "Can I point at a repository and get from curiosity to execution without managing a build system?",
+      "answer": [
+        "Borrow the repository-first workspace from Vivado FINAL/index.html: open repository, select a source, express a driver, run, inspect the result. The first UI should show only the inputs that are necessary to perform the experiment; replacements and flags are progressive disclosure.",
+        "Native C/C++ is initially executed by a loopback runner, not by browser JavaScript. A hosted static page can discover public repositories but cannot execute the selected source on its own. Browser WASM and a disposable remote runner are competing future mechanisms; avoid a cloud execution service until a real experiment warrants it."
+      ],
+      "references": [
+        {
+          "source_id": "V-UI",
+          "level": "inspected"
+        }
+      ]
+    }
+  ]
+}
