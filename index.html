@@ -2,46 +2,147 @@
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GitHub Stub</title>
 <style>
-*{box-sizing:border-box}body{font:16px system-ui,sans-serif;color:#18212b;background:#fafafa;max-width:900px;margin:36px auto;padding:0 18px}h1{font-size:25px;margin:0 0 20px}label{font-weight:600;font-size:14px;display:block;margin:14px 0 5px}input,select,textarea,button{font:inherit;border:1px solid #ccc;border-radius:7px;padding:10px;background:white;color:inherit}input,select,textarea{width:100%;min-width:0}button{cursor:pointer;font-weight:600;white-space:nowrap}button:disabled{opacity:.45;cursor:default}button.primary{background:#172b3f;color:white;border-color:#172b3f}.row{display:flex;gap:8px;align-items:center}.row input,.row select{flex:1}textarea,pre{font:13px ui-monospace,monospace}textarea{resize:vertical;min-height:130px}details{margin:10px 0;color:#52606e}summary{cursor:pointer;font-size:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f0f2f4;border-radius:7px;padding:12px;max-height:55vh;overflow:auto}small{color:#52606e}#status{font-size:14px;min-height:22px;margin:8px 0}.error{color:#a12828}a{color:#235587}.foot{margin-top:22px}#copy{margin-left:auto;font-size:13px}#source{max-height:320px}#run{width:100%;margin-top:12px}#sourceLink{font-size:13px} @media(max-width:500px){body{margin:20px auto}}
+*{box-sizing:border-box}body{font:16px system-ui,sans-serif;color:#18212b;background:#fafafa;max-width:900px;margin:28px auto;padding:0 16px}h1{font-size:24px;margin:0 0 16px}label{display:block;font-size:14px;font-weight:600;margin:12px 0 5px}input,select,textarea,button{font:inherit;border:1px solid #c7ccd0;border-radius:7px;padding:9px;background:white;color:inherit}input,select,textarea{width:100%;min-width:0}button{cursor:pointer;font-weight:600;white-space:nowrap}button:disabled{opacity:.45;cursor:default}.primary{background:#172b3f;color:white;border-color:#172b3f} .row{display:flex;gap:8px;align-items:center}.row input,.row select{flex:1}textarea,pre{font:13px ui-monospace,monospace}textarea{resize:vertical;min-height:115px}details{margin:10px 0;color:#52606e}summary{cursor:pointer;font-size:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f0f2f4;border-radius:7px;padding:12px;max-height:42vh;overflow:auto}small{color:#52606e}#status{font-size:14px;min-height:22px;margin:8px 0}.error{color:#a12828}a{color:#235587}#copy{margin-left:auto;font-size:13px}#run{width:100%;margin-top:10px}#refs{font-size:13px;max-height:180px}#target{font-family:ui-monospace,monospace}#stop{margin-top:10px}footer{margin-top:24px;font-size:13px}
 </style>
-<h1>GitHub Stub <small style="font-size:12px;font-weight:400">v0.1</small></h1>
-<form id="openForm">
-<label for="repo">Repository</label>
-<div class="row"><input id="repo" type="url" placeholder="https://github.com/owner/repo" value="https://github.com/madler/zlib" required><button id="open">Open</button></div>
-</form>
-<div id="status" role="status">Open a public repository to select code.</div>
+<h1>GitHub Stub <small style="font-size:12px;font-weight:400">v0.2 · browser C</small></h1>
+<form id="openForm"><label for="repo">Repository</label><div class="row"><input id="repo" type="url" value="https://github.com/madler/zlib" required><button id="open">Open</button></div></form>
+<div id="status" role="status">Open a public repository. Everything compiles and runs in this browser.</div>
 <section id="workspace" hidden>
-<label for="target">Source to run</label>
-<select id="target"></select>
-<div class="row"><small id="revision"></small><a id="sourceLink" target="_blank" rel="noopener">View original</a></div>
-<label for="driver">What should it do? <small>Driver (C/C++)</small></label>
-<textarea id="driver" spellcheck="false" placeholder="Write main() to call the selected function and check its output."></textarea>
-<details><summary>Replacements &amp; build options</summary>
-<label for="stub">Replacement code (optional)</label><textarea id="stub" spellcheck="false" placeholder="Implement missing functions here."></textarea>
-<label for="extra">Additional original source paths (one per line)</label><textarea id="extra" style="min-height:65px" spellcheck="false"></textarea>
-<label for="cflags">Compiler flags</label><input id="cflags" value="" placeholder="-Iinclude -DMODE=1">
-<label for="ldflags">Linker flags</label><input id="ldflags" placeholder="-lm -lz">
+<label for="file">Source</label><select id="file"></select>
+<label for="target">Function</label><select id="target"></select>
+<div class="row"><small id="revision"></small><a id="original" target="_blank" rel="noopener">Original source</a></div>
+<details id="references"><summary id="refSummary">References</summary><pre id="refs"></pre></details>
+<div id="driverBox"><label for="driver">Driver — call the selected function</label><textarea id="driver" spellcheck="false"></textarea></div>
+<details id="options"><summary>Replacements &amp; build options</summary>
+<label for="stub">Replacement C code</label><textarea id="stub" spellcheck="false" placeholder="Implement unresolved dependencies here."></textarea>
+<label for="extra">Retain additional C files (one path per line)</label><textarea id="extra" style="min-height:55px" spellcheck="false"></textarea>
+<label for="cflags">Compiler flags</label><input id="cflags" placeholder="-I/repo/include -DMODE=1">
+<label for="ldflags">Linker flags</label><input id="ldflags" placeholder="-lm">
+<label for="stdin">Program input</label><textarea id="stdin" style="min-height:55px"></textarea>
 </details>
-<button id="run" class="primary" disabled>Run</button>
-<small id="runner"></small>
+<div class="row"><button id="run" class="primary" disabled>Run</button><button id="stop" hidden>Stop</button></div>
 </section>
-<div class="row" style="margin-top:16px"><strong>Result</strong><button id="copy" disabled>Copy</button></div>
+<div class="row" style="margin-top:15px"><strong>Result</strong><button id="copy" disabled>Copy</button></div>
+<button id="suggest" hidden>Add trap replacements</button>
 <pre id="log">No execution yet.</pre>
-<div class="foot"><a href="investigation.json">RSM question tree (JSON)</a> · <a href="https://github.com/JadanPoll/-Frontier.Github_Stub">Source &amp; runner setup</a></div>
-<script>
-'use strict';
+<footer><a href="investigation.json">RSM question tree</a> · <a href="https://github.com/JadanPoll/-Frontier.Github_Stub">Source</a></footer>
+<script type="module">
 const $=id=>document.getElementById(id);
-let selected=null,ready=false,busy=false,epoch=0;
-function status(s,bad=false){$('status').textContent=s;$('status').className=bad?'error':'';}
-function log(s){$('log').textContent=s;$('copy').disabled=false;}
-function sync(){ $('run').disabled=!ready||busy||!selected||!$('target').value||!$('driver').value.trim(); }
+let repo=null,paths=new Set(),cache=new Map(),loaded=null,analysis=null,worker=null,job=0,epoch=0,busy=false,suggestions=[],timer=null;
+const status=(s,bad=false)=>{$('status').textContent=s;$('status').className=bad?'error':'';};
+const log=s=>{$('log').textContent=typeof s==='string'?s:JSON.stringify(s,null,2);$('copy').disabled=false;};
+const sync=()=>{$('run').disabled=busy||!loaded||!$('target').value;$('stop').hidden=!busy;$('open').disabled=busy;$('file').disabled=busy;$('target').disabled=busy;};
+const enc=p=>p.split('/').map(encodeURIComponent).join('/');
+const dirname=p=>p.includes('/')?p.slice(0,p.lastIndexOf('/')):'';
+function normalize(p){const out=[];for(const part of p.split('/')){if(part==='..'){if(!out.length)return null;out.pop();}else if(part&&part!=='.')out.push(part);}return out.join('/');}
 async function api(path){const r=await fetch('https://api.github.com'+path);if(!r.ok)throw Error('GitHub HTTP '+r.status+' — '+path);return r.json();}
-function parseRepo(s){const u=new URL(s);if(u.protocol!=='https:'||u.hostname!=='github.com'||u.username||u.password||u.port)throw Error('Use a public https://github.com/owner/repo URL.');const a=u.pathname.split('/').filter(Boolean);if(a.length!==2)throw Error('Enter the repository root URL; select the file after opening.');const repo=a[1].replace(/\.git$/,'');if(!/^[\w.-]+$/.test(a[0])||!/^[\w.-]+$/.test(repo))throw Error('Invalid repository name.');return a[0]+'/'+repo;}
-function sourceChanged(){if(!selected)return;const path=$('target').value;$('sourceLink').href='https://github.com/'+selected.repo+'/blob/'+selected.sha+'/'+path.split('/').map(encodeURIComponent).join('/');sync();}
-$('openForm').onsubmit=async e=>{e.preventDefault();const token=++epoch;selected=null;$('workspace').hidden=true;sync();$('open').disabled=true;status('Discovering repository…');try{const repo=parseRepo($('repo').value);const info=await api('/repos/'+repo);const commit=await api('/repos/'+repo+'/commits/'+encodeURIComponent(info.default_branch));const tree=await api('/repos/'+repo+'/git/trees/'+commit.commit.tree.sha+'?recursive=1');if(token!==epoch)return;if(tree.truncated)throw Error('GitHub returned an incomplete tree. Large repository discovery is not implemented yet.');const files=tree.tree.filter(f=>f.type==='blob'&&/\.(c|cc|cpp|cxx|C)$/.test(f.path)).map(f=>f.path).sort();if(!files.length)throw Error('No C/C++ translation units found.');selected={repo,sha:commit.sha};$('target').replaceChildren(...files.map(f=>new Option(f,f)));$('revision').textContent=commit.sha.slice(0,12);$('workspace').hidden=false;status(files.length+' C/C++ source files found');if(repo.toLowerCase()==='madler/zlib'&&files.includes('uncompr.c')&&!$('driver').value.trim()){$('target').value='uncompr.c';$('driver').value='#include <stdio.h>\n#include <string.h>\n#include <zlib.h>\nint main(void) {\n  const unsigned char in[]={120,156,115,43,202,207,43,201,76,45,178,82,72,76,46,41,77,204,81,72,73,77,206,207,45,40,74,45,46,206,204,207,227,2,0,188,224,11,195};\n  unsigned char out[128]={0}; unsigned long n=sizeof(out), m=sizeof(in);\n  int rc=uncompress2(out,&n,in,&m);\n  int match=n==31 && !memcmp(out,"Frontier: actual decompression\\n",31);\n  printf("status=%d bytes=%lu match=%d\\n",rc,n,match);\n  return !(rc==Z_OK && match);\n}';$('ldflags').value='-lz';}sourceChanged();}catch(err){if(token===epoch){status(err.message,true);log(err.message);}}finally{if(token===epoch)$('open').disabled=false;}};
-$('repo').oninput=()=>{epoch++;selected=null;$('workspace').hidden=true;$('open').disabled=false;status('Open the repository to select code.');sync();};
-$('target').onchange=sourceChanged;$('driver').oninput=sync;
-$('run').onclick=async()=>{if(busy||!selected||!ready)return;busy=true;sync();log('Acquiring pinned source, compiling, linking and running…');const snapshot={...selected,target:$('target').value,driver:$('driver').value,stub:$('stub').value,extra:$('extra').value.split(/\n/).map(x=>x.trim()).filter(Boolean),cflags:$('cflags').value,ldflags:$('ldflags').value};try{const r=await fetch('/api/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(snapshot)});const data=await r.json();log(JSON.stringify(data,null,2));status(data.status==='driver_passed'?'Driver passed — for this witness only.':(data.barrier?.stage||'Runner')+': '+data.status,data.status!=='driver_passed');}catch(e){status('Runner unavailable',true);log(String(e));}finally{busy=false;sync();}};
-$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('log').textContent);$('copy').textContent='Copied';setTimeout(()=>$('copy').textContent='Copy',900);}catch{status('Clipboard unavailable; select and copy the report.',true);}};
-(async()=>{try{const r=await fetch('/api/health');const x=await r.json();ready=r.ok&&x.runner==='github-stub';}catch{}$('runner').textContent=ready?'Local runner connected. Execute only reviewed repositories and drivers in an isolated environment.':'Discovery only. Native execution requires python3 serve.py on a Linux runner.';sync();})();
+function parse(s){const u=new URL(s);if(u.protocol!=='https:'||u.hostname!=='github.com'||u.username||u.password||u.port)throw Error('Use a public GitHub repository URL.');const a=u.pathname.split('/').filter(Boolean);if(a.length!==2)throw Error('Use the repository root URL.');return a[0]+'/'+a[1].replace(/\.git$/,'');}
+async function raw(path,snapshot,store){
+  if(!store.has(path)){const r=await fetch('https://raw.githubusercontent.com/'+snapshot.name+'/'+snapshot.sha+'/'+enc(path));if(!r.ok)throw Error(path+': HTTP '+r.status);store.set(path,await r.text());}
+  return store.get(path);
+}
+async function gather(primary,extra=[],snapshot=repo,store=cache,tree=paths){
+  const files={},dirs=new Set(),seen=new Set(),queue=[primary,...extra];
+  while(queue.length){
+    const p=queue.shift();if(seen.has(p))continue;if(!tree.has(p))throw Error('File not present at pinned revision: '+p);
+    if(seen.size>=150)throw Error('Header discovery exceeds 150 files; narrow the target.');
+    seen.add(p);const source=await raw(p,snapshot,store);Object.defineProperty(files,p,{value:source,enumerable:true});const dir=dirname(p);
+    if(dir)dirs.add(dir);
+    for(const m of source.matchAll(/^\s*#\s*include\s*([<"])([^">]+)[">]/gm)){
+      const h=m[2];const exact=[normalize((dir?dir+'/':'')+h),normalize(h),normalize('include/'+h)].filter(x=>x&&tree.has(x));
+      if(exact.length){queue.push(exact[0]);continue;}
+      // A unique repository suffix is a hint, not an invented header or guessed ABI.
+      const candidates=[...tree].filter(x=>x.endsWith('/'+h));
+      if(candidates.length===1){const f=candidates[0];queue.push(f);const prefix=f.slice(0,-h.length).replace(/\/$/,'');if(prefix)dirs.add(prefix);}
+    }
+  }
+  return {path:primary,files,includeDirs:[...dirs]};
+}
+function resetWorker(){if(worker)worker.terminate();worker=null;clearTimeout(timer);}
+function cancel(){job++;epoch++;resetWorker();busy=false;status('Stopped');log({status:'stopped'});sync();}
+$('stop').onclick=cancel;
+function start(payload,onAnalysis){
+  busy=true;sync();const id=++job;worker??=new Worker(new URL('./compiler-worker.mjs',import.meta.url),{type:'module'});
+  clearTimeout(timer);timer=setTimeout(()=>{if(id===job){cancel();status('Timed out — compiler/download exceeded 180 seconds.',true);}},180000);
+  const finish=()=>{clearTimeout(timer);busy=false;sync();};
+  worker.onmessage=({data:m})=>{
+    if(id!==job)return;
+    if(m.type==='stage'){
+      status(({analysis:'Discovering functions with Clang…',compile:'Compiling original C…',link:'Linking retained code…',instantiate:'Instantiating WebAssembly…',execute:'Running WebAssembly…'})[m.stage]||m.stage);
+      if(m.stage==='execute'){clearTimeout(timer);timer=setTimeout(()=>{if(id===job){cancel();status('Execution exceeded 10 seconds.',true);}},10000);}
+    }else if(m.type==='progress'){status('Loading browser compiler · '+m.percent+'%');}
+    else if(m.type==='analysis'){finish();onAnalysis?.(m);}
+    else if(m.type==='result'){
+      finish();const report={repository:repo?.name,revision:repo?.sha,source:loaded?.path,function:$('target').value,...m.report};
+      log(report);suggestions=report.suggestions||[];$('suggest').hidden=!suggestions.length;
+      status(report.status==='driver_passed'?'Driver passed — inspect the witness.':(report.barrier?.stage||'Execution')+': '+report.status,report.status!=='driver_passed');
+      if(payload.type==='analyze'){$('target').replaceChildren(new Option('Whole file / main (analysis blocked)','main'));$('driverBox').hidden=true;sync();}
+    }
+  };
+  worker.onerror=e=>{if(id!==job)return;finish();resetWorker();status('Browser worker failed',true);log(e.message||'Worker failed to load; use a static HTTPS host.');};
+  worker.postMessage(payload);
+}
+$('openForm').onsubmit=async e=>{
+  e.preventDefault();if(busy)return;const token=++epoch;busy=true;loaded=null;analysis=null;sync();$('workspace').hidden=true;status('Discovering repository…');
+  try{
+    const name=parse($('repo').value),info=await api('/repos/'+name),commit=await api('/repos/'+name+'/commits/'+encodeURIComponent(info.default_branch));
+    const tree=await api('/repos/'+name+'/git/trees/'+commit.commit.tree.sha+'?recursive=1');
+    if(tree.truncated)throw Error('GitHub returned an incomplete repository tree.');
+    if(token!==epoch)return;repo={name,sha:commit.sha};paths=new Set(tree.tree.filter(f=>f.type==='blob').map(f=>f.path));cache=new Map();
+    const sources=[...paths].filter(f=>f.endsWith('.c')).sort();if(!sources.length)throw Error('No C translation units found.');
+    $('file').replaceChildren(...sources.map(f=>new Option(f,f)));
+    if(name.toLowerCase()==='madler/zlib'&&sources.includes('adler32.c'))$('file').value='adler32.c';
+    $('revision').textContent=commit.sha.slice(0,12);$('workspace').hidden=false;
+    busy=false;sync();await chooseFile();
+  }catch(e){if(token===epoch){busy=false;sync();status(e.message,true);log(e.message);}}
+};
+async function chooseFile(){
+  if(busy)return;const token=++epoch;busy=true;loaded=null;analysis=null;suggestions=[];$('suggest').hidden=true;$('target').replaceChildren();$('refs').textContent='';$('stub').value='';$('extra').value='';$('driver').value='';sync();
+  const path=$('file').value;$('original').href='https://github.com/'+repo.name+'/blob/'+repo.sha+'/'+enc(path);status('Fetching original C and repository headers…');
+  try{
+    const source=await gather(path);if(token!==epoch)return;loaded=source;busy=false;sync();
+    start({type:'analyze',...source,cflags:$('cflags').value},m=>{
+      analysis=m;
+      const targets=m.targets;
+      $('target').replaceChildren(...targets.map(t=>new Option(t.name+' — '+t.type,t.name)));
+      if(!targets.length){status('No function definitions found in this translation unit.',true);return;}
+      if(targets.some(t=>t.name==='adler32'))$('target').value='adler32';
+      else if(targets.some(t=>t.name==='uncompress2'))$('target').value='uncompress2';
+      else if(targets.some(t=>t.name==='main'))$('target').value='main';
+      else{const first=targets.find(t=>t.storage!=='static');if(first)$('target').value=first.name;}
+      selectTarget();status(targets.length+' functions discovered · '+Object.keys(source.files).length+' source/header files');if(m.diagnostics)log(m.diagnostics);
+    });
+  }catch(e){if(token===epoch){busy=false;sync();status(e.message,true);log({status:'blocked',barrier:{stage:'source acquisition',diagnostic:e.message}});}}
+}
+$('file').onchange=chooseFile;
+function selectTarget(){
+  const name=$('target').value,t=analysis?.targets.find(x=>x.name===name);if(!t)return;
+  const refs=t.references;$('refSummary').textContent='References · '+refs.length+(t.indirectCalls?' · '+t.indirectCalls+' indirect call sites':'');
+  $('refs').textContent=refs.map(r=>r.kind.padEnd(18)+' '+r.name+' : '+r.type).join('\n')||'No direct references found.';
+  if(t.indirectCalls)$('refs').textContent+='\nIndirect calls require runtime or pointer analysis.';
+  $('driverBox').hidden=name==='main';
+  if(repo.name.toLowerCase()==='madler/zlib'&&name==='adler32'){
+    $('driver').value='#include <stdio.h>\nint main(void) {\n  unsigned long got = adler32(1, (const unsigned char*)"Wikipedia", 9);\n  printf("adler32 = %08lx (expected 11e60398)\\n", got);\n  return got != 0x11e60398UL;\n}';
+  }else if(repo.name.toLowerCase()==='madler/zlib'&&name==='uncompress2'){
+    $('driver').value='#include <stdio.h>\n#include <string.h>\nint main(void) {\n  const unsigned char input[]={120,156,115,43,202,207,43,201,76,45,178,82,72,76,46,41,77,204,81,72,73,77,206,207,45,40,74,45,46,206,204,207,227,2,0,188,224,11,195};\n  unsigned char output[128]={0}; unsigned long n=sizeof(output), m=sizeof(input);\n  int rc=uncompress2(output,&n,input,&m);\n  int match=n==31 && !memcmp(output,"Frontier: actual decompression\\n",31);\n  printf("status=%d consumed=%lu bytes=%lu match=%d\\n",rc,m,n,match);\n  return !(rc==Z_OK && match);\n}';
+  }else{
+    const ret=t.type.split('(')[0].trim();
+    if(!t.params.length&&!t.variadic&&!/\b(?:struct|union)\b/.test(ret)){
+      $('driver').value=ret==='void'?'int main(void) {\n  '+name+'();\n  return 0; /* completed; no behavior oracle */\n}':'#include <stdio.h>\nint main(void) {\n  '+name+'(); /* add an observation or assertion */\n  return 0;\n}';
+    }else $('driver').value='int main(void) {\n  /* '+t.type+' '+name+' — supply meaningful arguments and check the result. */\n  return 1; /* not exercised yet */\n}';
+  }
+  sync();
+}
+$('target').onchange=selectTarget;
+$('run').onclick=async()=>{
+  if(busy||!loaded)return;const token=++epoch;busy=true;sync();$('suggest').hidden=true;suggestions=[];status('Preparing source…');log('Preparing source…');
+  try{
+    const extra=$('extra').value.split('\n').map(x=>x.trim()).filter(Boolean);
+    const source=extra.length?await gather(loaded.path,extra):loaded;if(token!==epoch)return;busy=false;
+    start({type:'run',...source,extra,target:$('target').value,driver:$('driver').value,stub:$('stub').value,cflags:$('cflags').value,ldflags:$('ldflags').value,stdin:$('stdin').value,declarations:analysis?.declarations||[]});
+  }catch(e){busy=false;sync();status(e.message,true);log(e.message);}
+};
+$('suggest').onclick=()=>{$('stub').value+=('\n'+suggestions.map(s=>s.code).join('\n'));$('options').open=true;$('suggest').hidden=true;status('Trap replacements added. Edit their behavior before running if required.');};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('log').textContent);$('copy').textContent='Copied';setTimeout(()=>$('copy').textContent='Copy',800);}catch{status('Select and copy the report manually.',true);}};
+$('cflags').onchange=()=>{if(!busy&&loaded){const source=loaded;start({type:'analyze',...source,cflags:$('cflags').value},m=>{analysis=m;const prev=$('target').value;$('target').replaceChildren(...m.targets.map(t=>new Option(t.name+' — '+t.type,t.name)));const driver=$('driver').value;if(m.targets.some(t=>t.name===prev)){$('target').value=prev;selectTarget();$('driver').value=driver;}else selectTarget();status(m.targets.length+' functions discovered');});}};
 </script></html>

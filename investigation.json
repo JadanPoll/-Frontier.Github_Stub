@@ -66,6 +66,16 @@
       "id": "V-UI",
       "title": "Vivado repository-first UI",
       "url": "https://github.com/JadanPoll/Vivado/blob/main/FINAL/index.html"
+    },
+    {
+      "id": "YOWASP",
+      "title": "YoWASP Clang/LLD API",
+      "url": "https://github.com/YoWASP/clang/blob/develop/npmjs/README.md"
+    },
+    {
+      "id": "BROWSER-WASI",
+      "title": "Devtoolry browser compiler and WASI host",
+      "url": "https://github.com/devtoolry/clang-in-browser"
     }
   ],
   "nodes": [
@@ -310,12 +320,54 @@
       "parent_id": "ROOT",
       "question": "Can I point at a repository and get from curiosity to execution without managing a build system?",
       "answer": [
-        "Borrow the repository-first workspace from Vivado FINAL/index.html: open repository, select a source, express a driver, run, inspect the result. The first UI should show only the inputs that are necessary to perform the experiment; replacements and flags are progressive disclosure.",
-        "Native C/C++ is initially executed by a loopback runner, not by browser JavaScript. A hosted static page can discover public repositories but cannot execute the selected source on its own. Browser WASM and a disposable remote runner are competing future mechanisms; avoid a cloud execution service until a real experiment warrants it."
+        "Point at a repository, select a C file and a compiler-discovered function, inspect references, provide a small driver, Run. The browser fetches the source at a pinned revision and supplies a virtual filesystem to YoWASP Clang/LLD. No native runner is required.",
+        "The first UI retains only file/function selectors, a driver and result. Replacements and flags are disclosed as needed. The browser integration is implemented; real browser verification is pending."
       ],
       "references": [
         {
           "source_id": "V-UI",
+          "level": "inspected"
+        },
+        {
+          "source_id": "YOWASP",
+          "level": "inspected"
+        },
+        {
+          "source_id": "BROWSER-WASI",
+          "level": "inspected"
+        }
+      ]
+    },
+    {
+      "id": "AST",
+      "parent_id": "C-CASE",
+      "question": "Can the compiler discover interesting execution targets and references for us?",
+      "answer": [
+        "Clang AST JSON exposes actual function definitions, parameter types, referenced declarations and global state. Traverse local function references from the selected target; identify external function/data candidates and indirect call sites. The compiler's active preprocessor configuration bounds the analysis. Use LLD undefined-symbol diagnostics to distinguish candidates from actual link barriers.",
+        "Automatic replacements are offered only for simple, typed function signatures, with a trap rather than an invented value. Complex ABI, pointers, data and indirect dispatch remain explicit investigations."
+      ],
+      "references": [
+        {
+          "source_id": "YOWASP",
+          "level": "inspected"
+        }
+      ]
+    },
+    {
+      "id": "BROWSER",
+      "parent_id": "C-CASE",
+      "question": "Can source acquisition, compilation, linking and execution all happen in an ordinary browser?",
+      "answer": [
+        "YoWASP provides a packaged WASM Clang and LLD, documented virtual file APIs and a WASI target. Reuse a small WASI host for execution in a cancellable worker. No server-side compilation. Browser runtime imports and filesystem constraints are distinct from compile/link errors.",
+        "The first acceptance witness is zlib adler32 on Wikipedia, expected 0x11e60398. Follow with an external-function barrier and a real replacement. These are planned browser tests, not yet observed results."
+      ],
+      "references": [
+        {
+          "source_id": "YOWASP",
+          "level": "inspected"
+        },
+        {
+          "source_id": "BROWSER-WASI",
           "level": "inspected"
         }
       ]

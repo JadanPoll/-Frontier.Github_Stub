@@ -1,19 +1,14 @@
-Point to any repo and run its critical or sections you are most interested in and 
-stubbing its call graph or providing your own implementations of things the critical section you are interested in.
-If it fails it should at the very least output the hard barrier to completing it is.
+Point at any repository and run the critical sections you care about, replacing irrelevant or unavailable dependencies. When blocked, expose the precise observed barrier.
 
-## Investigation and first runnable probe
+## Browser C — v0.2
 
-- [investigation.json](investigation.json): RSM question tree, inherited evidence, competing mechanisms, first C certificate and next experiments. Compatible with the ordinary RSM viewer node shape.
-- [probe.py](probe.py): native Linux/GNU-style C/C++ compile/link/run probe with explicit replacement sources and exact stage diagnostics. It does not automatically infer stubs, fetch repositories, or certify arbitrary behavior. Run reviewed code in a sandbox; the subprocess runner is not a security sandbox.
-- [experiments/zlib-boundary.sh](experiments/zlib-boundary.sh): reproduce the missing dependency vs false-success stub vs real dependency comparison. Requires GCC, Python, Git and zlib development headers/library, plus reviewed zlib v1.3.1 source. `bash experiments/zlib-boundary.sh /path/to/zlib ./reports`.
+Open [index.html](index.html) from any static HTTPS host (GitHub Pages, raw.githack, or a local **static** web server). No native compiler or execution service. Open the default public zlib repository; the browser pins its commit, selects `adler32.c`, discovers functions via Clang AST, and prepares an independent Adler-32 witness (`Wikipedia` -> `0x11e60398`). Press Run. The compiler is downloaded on first use from a pinned YoWASP CDN package.
 
-The first experiment's function bodies were run from a local transcription; the reproduction script checks the original upstream blob. The script against a full checkout has not yet been executed in this environment.
+- Choose a C file, then a discovered function. References distinguish retained local functions, external declarations, global state and indirect calls.
+- The driver includes the original translation unit to reach static functions. For non-main targets the original `main` is renamed. LLD removes unused sections; report actual missing symbols.
+- Add explicit retained source files or replacements as needed. Eligible unresolved functions can receive editable trap replacements; these intentionally do not implement behavior. A passing driver means only that the supplied witness returned zero.
+- Compilation and execution happen in a cancellable Web Worker. The WASI host provides stdio, clocks and random bytes, not files or networking. Private repositories, generated headers, complex build systems, C++, and whole-repository semantic indexing are not implemented yet. Header discovery follows literal includes in the pinned repository; compiler diagnostics remain authoritative.
 
-Example: `python3 probe.py --source target.c --driver driver.c --stub replacement.c --cflag=-Iinclude --ldflag=-lm`. The driver defines the behavior oracle; a zero exit means only that the supplied driver passed.
+[Investigation tree](investigation.json) · [Compiler analysis](analysis.mjs) · [Browser worker](compiler-worker.mjs)
 
-## Minimal repository-first interface
-
-`python3 serve.py` then open `http://127.0.0.1:8765`. Open a public GitHub repository, pick a C/C++ translation unit, provide a driver, and Run. Replacement source and build options are under one disclosure. GitHub discovery pins the default branch commit before execution. The zlib default offers a sample driver and links to the installed libz; remove `-lz` to expose the link barrier. Repository source is fetched by the runner, not executed in browser JavaScript. Static hosting supports discovery only.
-
-**Security:** The native runner executes selected source and compiler options with your process's permissions. It is loopback-only, not an execution sandbox. Use a disposable isolated Linux environment and reviewed sources. Do not deploy it as a public service. Private repos, non-default refs, generated headers, build-system reconstruction and automatic stub generation are not yet implemented. The UI is not yet browser-tested.
+Toolchain: YoWASP Clang 21.1.4-3 (Apache-2.0 with LLVM exceptions). WASI host: Devtoolry, MIT, vendored with license. The earlier native runner is historical and is not used by the browser. The browser integration and live CDN path require real-browser verification; local environment cannot download npm assets. See the CI smoke workflow.
