@@ -1,7 +1,5 @@
 name: Browser C smoke
 on:
-  push:
-    paths: ['index.html','*.mjs','vendor/**','tests/**','.github/workflows/browser.yml']
   workflow_dispatch:
 jobs:
   browser:

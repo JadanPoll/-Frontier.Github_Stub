@@ -33,7 +33,6 @@ try{
   assert(reports.missing.report.unresolvedSymbols.includes('dependency'));
   assert.equal(reports.real.report.status,'driver_passed');
   assert.equal(reports.trap.report.barrier.stage,'execute');
-  await page.locator('#open').click();
   await page.waitForFunction(()=>Array.from(document.querySelector('#target').options).some(o=>o.value==='adler32'),{},{timeout:180000});
   await page.locator('#run').click();
   await page.waitForFunction(()=>document.querySelector('#log').textContent.includes('"status": "driver_passed"'),{},{timeout:180000});

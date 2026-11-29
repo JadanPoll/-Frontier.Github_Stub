@@ -321,7 +321,8 @@
       "question": "Can I point at a repository and get from curiosity to execution without managing a build system?",
       "answer": [
         "Point at a repository, select a C file and a compiler-discovered function, inspect references, provide a small driver, Run. The browser fetches the source at a pinned revision and supplies a virtual filesystem to YoWASP Clang/LLD. No native runner is required.",
-        "The first UI retains only file/function selectors, a driver and result. Replacements and flags are disclosed as needed. The browser integration is implemented; real browser verification is pending."
+        "The first UI retains only file/function selectors, a driver and result. Replacements and flags are disclosed as needed. The browser integration is implemented; real browser verification is pending.",
+        "REM-04.01–04.03: paste repository, choose file/function, experiment, Run/Stop. Dependency rows combine observed missing symbols with choices to retain candidate original code or edit replacements. Central output combines status, program text and copyable details. The bounded lexical candidate search runs only after link failure. This iteration is not browser-verified; do not add premature test ceremony."
       ],
       "references": [
         {

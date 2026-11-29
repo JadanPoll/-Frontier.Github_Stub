@@ -3,35 +3,35 @@
 <title>GitHub Stub</title>
 <style>
 *{box-sizing:border-box}body{font:16px system-ui,sans-serif;color:#18212b;background:#fafafa;max-width:900px;margin:28px auto;padding:0 16px}h1{font-size:24px;margin:0 0 16px}label{display:block;font-size:14px;font-weight:600;margin:12px 0 5px}input,select,textarea,button{font:inherit;border:1px solid #c7ccd0;border-radius:7px;padding:9px;background:white;color:inherit}input,select,textarea{width:100%;min-width:0}button{cursor:pointer;font-weight:600;white-space:nowrap}button:disabled{opacity:.45;cursor:default}.primary{background:#172b3f;color:white;border-color:#172b3f} .row{display:flex;gap:8px;align-items:center}.row input,.row select{flex:1}textarea,pre{font:13px ui-monospace,monospace}textarea{resize:vertical;min-height:115px}details{margin:10px 0;color:#52606e}summary{cursor:pointer;font-size:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f0f2f4;border-radius:7px;padding:12px;max-height:42vh;overflow:auto}small{color:#52606e}#status{font-size:14px;min-height:22px;margin:8px 0}.error{color:#a12828}a{color:#235587}#copy{margin-left:auto;font-size:13px}#run{width:100%;margin-top:10px}#refs{font-size:13px;max-height:180px}#target{font-family:ui-monospace,monospace}#stop{margin-top:10px}footer{margin-top:24px;font-size:13px}
+[hidden]{display:none!important}.dep{border-top:1px solid #ddd;padding:7px 0}.dep code{flex:1;overflow-wrap:anywhere;min-width:0}.dep select{width:auto;max-width:55%;font-size:13px;padding:6px}.dep textarea{margin-top:6px;min-height:88px}.dep small{display:block;margin:4px 0}.dep .missing{color:#a12828}#copy{display:grid;place-items:center;padding:6px}#file,#target{width:50%}#stdout{margin:4px 0}#run{min-height:42px}@media(max-width:540px){.code-select{flex-wrap:wrap}#file,#target{width:100%;flex:auto}}
 </style>
-<h1>GitHub Stub <small style="font-size:12px;font-weight:400">v0.2 · browser C</small></h1>
-<form id="openForm"><label for="repo">Repository</label><div class="row"><input id="repo" type="url" value="https://github.com/madler/zlib" required><button id="open">Open</button></div></form>
-<div id="status" role="status">Open a public repository. Everything compiles and runs in this browser.</div>
+<h1>GitHub Stub <small style="font-size:12px;font-weight:400">v0.3 · browser C</small></h1>
+<form id="openForm"><label for="repo">GitHub repository</label><input id="repo" type="url" value="https://github.com/madler/zlib" required placeholder="Paste a public GitHub repository URL"></form>
 <section id="workspace" hidden>
-<label for="file">Source</label><select id="file"></select>
-<label for="target">Function</label><select id="target"></select>
+<label for="file">Code to run</label><div class="row code-select"><select id="file" aria-label="C source file"></select><select id="target" aria-label="Function to run"></select></div>
 <div class="row"><small id="revision"></small><a id="original" target="_blank" rel="noopener">Original source</a></div>
-<details id="references"><summary id="refSummary">References</summary><pre id="refs"></pre></details>
-<div id="driverBox"><label for="driver">Driver — call the selected function</label><textarea id="driver" spellcheck="false"></textarea></div>
-<details id="options"><summary>Replacements &amp; build options</summary>
-<label for="stub">Replacement C code</label><textarea id="stub" spellcheck="false" placeholder="Implement unresolved dependencies here."></textarea>
-<label for="extra">Retain additional C files (one path per line)</label><textarea id="extra" style="min-height:55px" spellcheck="false"></textarea>
+
+<div id="driverBox"><label for="driver">Experiment — call the selected function</label><textarea id="driver" spellcheck="false"></textarea></div>
+<section id="dependencies" hidden><label>Dependencies <small id="depCount"></small></label><div id="depRows"></div><details id="references"><summary id="refSummary">All references</summary><pre id="refs"></pre></details></section>
+<details id="options"><summary>Advanced</summary>
+<label for="stub">Other replacement code</label><textarea id="stub" spellcheck="false" placeholder="Implement unresolved dependencies here."></textarea>
+<label for="extra">Other C files to keep (one path per line)</label><textarea id="extra" style="min-height:55px" spellcheck="false"></textarea>
 <label for="cflags">Compiler flags</label><input id="cflags" placeholder="-I/repo/include -DMODE=1">
 <label for="ldflags">Linker flags</label><input id="ldflags" placeholder="-lm">
 <label for="stdin">Program input</label><textarea id="stdin" style="min-height:55px"></textarea>
 </details>
-<div class="row"><button id="run" class="primary" disabled>Run</button><button id="stop" hidden>Stop</button></div>
 </section>
-<div class="row" style="margin-top:15px"><strong>Result</strong><button id="copy" disabled>Copy</button></div>
-<button id="suggest" hidden>Add trap replacements</button>
-<pre id="log">No execution yet.</pre>
+<button id="run" class="primary" disabled>Run</button>
+<section aria-label="Output"><div class="row" style="margin-top:15px"><strong>Output</strong><button id="copy" disabled title="Copy full report" aria-label="Copy full report"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button></div>
+<div id="status" role="status">Paste a public GitHub repository URL.</div><pre id="stdout" hidden></pre><details id="diagnostics"><summary>Details</summary><pre id="log">No execution yet.</pre></details></section>
 <footer><a href="investigation.json">RSM question tree</a> · <a href="https://github.com/JadanPoll/-Frontier.Github_Stub">Source</a></footer>
 <script type="module">
+import {trapStub} from './analysis.mjs';
 const $=id=>document.getElementById(id);
-let repo=null,paths=new Set(),cache=new Map(),loaded=null,analysis=null,worker=null,job=0,epoch=0,busy=false,suggestions=[],timer=null;
+let repo=null,paths=new Set(),cache=new Map(),loaded=null,analysis=null,worker=null,job=0,epoch=0,busy=false,timer=null,openTimer=null,reportText="",depChoices=new Map(),missing=new Set(),candidateMap=new Map(),suggestionMap=new Map(),searching=false;
 const status=(s,bad=false)=>{$('status').textContent=s;$('status').className=bad?'error':'';};
-const log=s=>{$('log').textContent=typeof s==='string'?s:JSON.stringify(s,null,2);$('copy').disabled=false;};
-const sync=()=>{$('run').disabled=busy||!loaded||!$('target').value;$('stop').hidden=!busy;$('open').disabled=busy;$('file').disabled=busy;$('target').disabled=busy;};
+const log=s=>{reportText=typeof s==='string'?s:JSON.stringify(s,null,2);$('log').textContent=reportText;$('copy').disabled=false;const last=typeof s==='object'?s.stages?.at(-1):null;const output=[last?.stdout,last?.stderr].filter(Boolean).join('\n');$('stdout').textContent=output;$('stdout').hidden=!output;$('diagnostics').open=!!(s?.barrier&&!output);};
+const sync=()=>{$('run').disabled=!busy&&(!loaded||!$('target').value);$('run').textContent=busy?'Stop':'Run';$('repo').disabled=busy;$('file').disabled=busy;$('target').disabled=busy;for(const el of $('depRows').querySelectorAll('select,textarea'))el.disabled=busy;};
 const enc=p=>p.split('/').map(encodeURIComponent).join('/');
 const dirname=p=>p.includes('/')?p.slice(0,p.lastIndexOf('/')):'';
 function normalize(p){const out=[];for(const part of p.split('/')){if(part==='..'){if(!out.length)return null;out.pop();}else if(part&&part!=='.')out.push(part);}return out.join('/');}
@@ -59,8 +59,8 @@ async function gather(primary,extra=[],snapshot=repo,store=cache,tree=paths){
   return {path:primary,files,includeDirs:[...dirs]};
 }
 function resetWorker(){if(worker)worker.terminate();worker=null;clearTimeout(timer);}
-function cancel(){job++;epoch++;resetWorker();busy=false;status('Stopped');log({status:'stopped'});sync();}
-$('stop').onclick=cancel;
+function cancel(){job++;epoch++;resetWorker();busy=false;searching=false;status('Stopped');log({status:'stopped'});sync();}
+
 function start(payload,onAnalysis){
   busy=true;sync();const id=++job;worker??=new Worker(new URL('./compiler-worker.mjs',import.meta.url),{type:'module'});
   clearTimeout(timer);timer=setTimeout(()=>{if(id===job){cancel();status('Timed out — compiler/download exceeded 180 seconds.',true);}},180000);
@@ -73,9 +73,9 @@ function start(payload,onAnalysis){
     }else if(m.type==='progress'){status('Loading browser compiler · '+m.percent+'%');}
     else if(m.type==='analysis'){finish();onAnalysis?.(m);}
     else if(m.type==='result'){
-      finish();const report={repository:repo?.name,revision:repo?.sha,source:loaded?.path,function:$('target').value,...m.report};
-      log(report);suggestions=report.suggestions||[];$('suggest').hidden=!suggestions.length;
-      status(report.status==='driver_passed'?'Driver passed — inspect the witness.':(report.barrier?.stage||'Execution')+': '+report.status,report.status!=='driver_passed');
+      finish();const report={repository:repo?.name,revision:repo?.sha,source:loaded?.path,function:$('target').value,dependencyChoices:Object.fromEntries(depChoices),...m.report};
+      log(report);if(payload.type==='run'){missing=new Set(report.unresolvedSymbols||[]);suggestionMap=new Map((report.suggestions||[]).map(s=>[s.name,s.code]));searching=!!missing.size;renderDeps();if(missing.size)findCandidates([...missing]);}
+      status(report.status==='driver_passed'?'Run completed (exit 0). Check the experiment output.':missing.size&&payload.type==='run'?'Missing '+missing.size+' dependencies. Choose how to resolve them in Dependencies.':(report.barrier?.stage||'Execution')+': '+report.status,report.status!=='driver_passed');
       if(payload.type==='analyze'){$('target').replaceChildren(new Option('Whole file / main (analysis blocked)','main'));$('driverBox').hidden=true;sync();}
     }
   };
@@ -83,7 +83,7 @@ function start(payload,onAnalysis){
   worker.postMessage(payload);
 }
 $('openForm').onsubmit=async e=>{
-  e.preventDefault();if(busy)return;const token=++epoch;busy=true;loaded=null;analysis=null;sync();$('workspace').hidden=true;status('Discovering repository…');
+  e.preventDefault();if(busy)return;const token=++epoch;busy=true;loaded=null;analysis=null;resetDeps();sync();$('workspace').hidden=true;status('Discovering repository…');
   try{
     const name=parse($('repo').value),info=await api('/repos/'+name),commit=await api('/repos/'+name+'/commits/'+encodeURIComponent(info.default_branch));
     const tree=await api('/repos/'+name+'/git/trees/'+commit.commit.tree.sha+'?recursive=1');
@@ -96,8 +96,11 @@ $('openForm').onsubmit=async e=>{
     busy=false;sync();await chooseFile();
   }catch(e){if(token===epoch){busy=false;sync();status(e.message,true);log(e.message);}}
 };
+function scheduleOpen(){clearTimeout(openTimer);if(busy)return;try{parse($('repo').value);}catch{return;}openTimer=setTimeout(()=>$('openForm').requestSubmit(),500);}
+$('repo').addEventListener('input',()=>{epoch++;loaded=null;$('workspace').hidden=true;sync();scheduleOpen();});
+$('openForm').addEventListener('submit',()=>clearTimeout(openTimer));
 async function chooseFile(){
-  if(busy)return;const token=++epoch;busy=true;loaded=null;analysis=null;suggestions=[];$('suggest').hidden=true;$('target').replaceChildren();$('refs').textContent='';$('stub').value='';$('extra').value='';$('driver').value='';sync();
+  if(busy)return;const token=++epoch;busy=true;loaded=null;analysis=null;resetDeps();$('dependencies').hidden=true;$('target').replaceChildren();$('refs').textContent='';$('stub').value='';$('extra').value='';$('driver').value='';sync();
   const path=$('file').value;$('original').href='https://github.com/'+repo.name+'/blob/'+repo.sha+'/'+enc(path);status('Fetching original C and repository headers…');
   try{
     const source=await gather(path);if(token!==epoch)return;loaded=source;busy=false;sync();
@@ -110,17 +113,79 @@ async function chooseFile(){
       else if(targets.some(t=>t.name==='uncompress2'))$('target').value='uncompress2';
       else if(targets.some(t=>t.name==='main'))$('target').value='main';
       else{const first=targets.find(t=>t.storage!=='static');if(first)$('target').value=first.name;}
-      selectTarget();status(targets.length+' functions discovered · '+Object.keys(source.files).length+' source/header files');if(m.diagnostics)log(m.diagnostics);
+      selectTarget();status(targets.length+' functions discovered · Ready to run '+$('target').value+'()');log({status:'ready',repository:repo.name,revision:repo.sha,source:source.path,target:$('target').value,diagnostics:m.diagnostics});
     });
   }catch(e){if(token===epoch){busy=false;sync();status(e.message,true);log({status:'blocked',barrier:{stage:'source acquisition',diagnostic:e.message}});}}
 }
 $('file').onchange=chooseFile;
+
+function resetDeps(){depChoices=new Map();missing=new Set();candidateMap=new Map();suggestionMap=new Map();searching=false;}
+function renderDeps(){
+  const refs=analysis?.targets.find(t=>t.name===$('target').value)?.references||[];
+  const relevant=refs.filter(x=>x.kind==='external function'||x.kind==='external data');
+  const names=[...new Set([...missing,...relevant.map(x=>x.name),...depChoices.keys()])];
+  $('dependencies').hidden=!refs.length&&!names.length;
+  $('depCount').textContent=missing.size?'· '+missing.size+' missing'+(searching?' · finding originals…':''):names.length?'· '+names.length+' external references':'';
+  const rows=$('depRows');rows.replaceChildren();
+  for(const name of names){
+    const d=relevant.find(x=>x.name===name),c=depChoices.get(name)||{mode:'auto'},candidates=candidateMap.get(name)||[];
+    const el=document.createElement('div');el.className='dep';
+    const row=document.createElement('div');row.className='row';
+    const code=document.createElement('code');code.textContent=name+(d?.kind==='external function'?'()':'');if(missing.has(name))code.className='missing';row.append(code);
+    const menu=document.createElement('select');menu.setAttribute('aria-label','Resolve '+name);menu.add(new Option(missing.has(name)?'Missing — choose':'Use original / library','auto'));
+    for(const path of candidates)menu.add(new Option('Keep '+path,'original:'+path));
+    if(c.mode==='original'&&!candidates.includes(c.path))menu.add(new Option('Keep '+c.path,'original:'+c.path));
+    if(d?.kind==='external function'||suggestionMap.has(name)||missing.has(name))menu.add(new Option('Replace…','replace'));
+    menu.value=c.mode==='original'?'original:'+c.path:c.mode;row.append(menu);el.append(row);
+    const hint=document.createElement('small');hint.textContent=missing.has(name)?(c.mode==='auto'?'Required by linker':'Resolution selected; Run to check.'):(d?.type||'');el.append(hint);
+    const editor=document.createElement('textarea');editor.spellcheck=false;editor.setAttribute('aria-label','Replacement for '+name);editor.hidden=c.mode!=='replace';editor.value=c.code||'';
+    editor.oninput=()=>{depChoices.set(name,{mode:'replace',code:editor.value});};
+    menu.onchange=()=>{
+      if(menu.value.startsWith('original:'))depChoices.set(name,{mode:'original',path:menu.value.slice(9)});
+      else if(menu.value==='replace')depChoices.set(name,{mode:'replace',code:c.code||suggestionMap.get(name)||trapStub(analysis?.declarations.find(d=>d.name===name))||'/* Implement '+name+' with its original signature. */\n'});
+      else depChoices.delete(name);
+      renderDeps();
+    };
+    el.append(editor);rows.append(el);
+  }
+  sync();
+}
+// Bounded lexical search triggered by actual link failures; not an exhaustive definition index.
+async function findCandidates(names){
+  const token=epoch,snapshot=repo,store=cache,selected=loaded?.path;
+  const all=[...paths].filter(p=>p.endsWith('.c')&&p!==selected);
+  const score=p=>{const stem=p.split('/').at(-1).slice(0,-2).toLowerCase();return Math.max(...names.map(n=>{const q=n.toLowerCase();return q===stem?100:q.startsWith(stem)?80:stem.includes(q)?60:0;}),0)+(dirname(p)===dirname(selected||'')?10:0);};
+  const queue=all.sort((a,b)=>score(b)-score(a)).slice(0,24);
+  let checked=0;
+  for(let i=0;i<queue.length;i+=4){
+    const batch=await Promise.allSettled(queue.slice(i,i+4).map(async path=>({path,src:await raw(path,snapshot,store)})));
+    if(token!==epoch)return;
+    for(const item of batch){if(item.status!=='fulfilled')continue;checked++;const {path,src}=item.value;
+      for(const name of names){
+        if(!/^[_a-zA-Z]\w*$/.test(name))continue;
+        const pattern=new RegExp('\\b'+name+'\\s*\\([^;{}]*\\)\\s*\\{','m');
+        if(pattern.test(src)){const old=candidateMap.get(name)||[];if(!old.includes(path))candidateMap.set(name,[...old,path]);}
+      }
+    }
+  }
+  if(token!==epoch)return;
+  searching=false;$('depCount').textContent='· '+missing.size+' missing';
+  // Refresh menus without destroying an actively edited replacement.
+  for(const menu of $('depRows').querySelectorAll('select')){
+    const name=menu.getAttribute('aria-label').slice(8);
+    for(const path of candidateMap.get(name)||[])if(![...menu.options].some(o=>o.value==='original:'+path))menu.add(new Option('Keep '+path,'original:'+path));
+  }
+  let report;try{report=JSON.parse(reportText);}catch{return;}
+  report.candidateSearch={checked,limit:24,candidates:Object.fromEntries(candidateMap),note:'Lexical candidates; compiler/linker verification required.'};log(report);
+}
+
 function selectTarget(){
   const name=$('target').value,t=analysis?.targets.find(x=>x.name===name);if(!t)return;
   const refs=t.references;$('refSummary').textContent='References · '+refs.length+(t.indirectCalls?' · '+t.indirectCalls+' indirect call sites':'');
   $('refs').textContent=refs.map(r=>r.kind.padEnd(18)+' '+r.name+' : '+r.type).join('\n')||'No direct references found.';
   if(t.indirectCalls)$('refs').textContent+='\nIndirect calls require runtime or pointer analysis.';
   $('driverBox').hidden=name==='main';
+  resetDeps();renderDeps();
   if(repo.name.toLowerCase()==='madler/zlib'&&name==='adler32'){
     $('driver').value='#include <stdio.h>\nint main(void) {\n  unsigned long got = adler32(1, (const unsigned char*)"Wikipedia", 9);\n  printf("adler32 = %08lx (expected 11e60398)\\n", got);\n  return got != 0x11e60398UL;\n}';
   }else if(repo.name.toLowerCase()==='madler/zlib'&&name==='uncompress2'){
@@ -133,16 +198,16 @@ function selectTarget(){
   }
   sync();
 }
-$('target').onchange=selectTarget;
+$('target').onchange=()=>{epoch++;selectTarget();status('Ready to run '+$('target').value+'()');log({status:'ready',source:loaded?.path,target:$('target').value});};
 $('run').onclick=async()=>{
-  if(busy||!loaded)return;const token=++epoch;busy=true;sync();$('suggest').hidden=true;suggestions=[];status('Preparing source…');log('Preparing source…');
+  if(busy){cancel();return;}if(!loaded)return;const token=++epoch;busy=true;searching=false;sync();status('Preparing source…');log('Preparing source…');
   try{
-    const extra=$('extra').value.split('\n').map(x=>x.trim()).filter(Boolean);
+    const extra=[...new Set([...$('extra').value.split('\n').map(x=>x.trim()).filter(Boolean),...[...depChoices.values()].filter(x=>x.mode==='original').map(x=>x.path)])];
     const source=extra.length?await gather(loaded.path,extra):loaded;if(token!==epoch)return;busy=false;
-    start({type:'run',...source,extra,target:$('target').value,driver:$('driver').value,stub:$('stub').value,cflags:$('cflags').value,ldflags:$('ldflags').value,stdin:$('stdin').value,declarations:analysis?.declarations||[]});
-  }catch(e){busy=false;sync();status(e.message,true);log(e.message);}
+    start({type:'run',...source,extra,target:$('target').value,driver:$('driver').value,stub:[$('stub').value,...[...depChoices.values()].filter(x=>x.mode==='replace').map(x=>x.code)].join('\n'),cflags:$('cflags').value,ldflags:$('ldflags').value,stdin:$('stdin').value,declarations:analysis?.declarations||[]});
+  }catch(e){if(token===epoch){busy=false;sync();status(e.message,true);log(e.message);}}
 };
-$('suggest').onclick=()=>{$('stub').value+=('\n'+suggestions.map(s=>s.code).join('\n'));$('options').open=true;$('suggest').hidden=true;status('Trap replacements added. Edit their behavior before running if required.');};
-$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('log').textContent);$('copy').textContent='Copied';setTimeout(()=>$('copy').textContent='Copy',800);}catch{status('Select and copy the report manually.',true);}};
-$('cflags').onchange=()=>{if(!busy&&loaded){const source=loaded;start({type:'analyze',...source,cflags:$('cflags').value},m=>{analysis=m;const prev=$('target').value;$('target').replaceChildren(...m.targets.map(t=>new Option(t.name+' — '+t.type,t.name)));const driver=$('driver').value;if(m.targets.some(t=>t.name===prev)){$('target').value=prev;selectTarget();$('driver').value=driver;}else selectTarget();status(m.targets.length+' functions discovered');});}};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('status').textContent+'\n'+reportText);$('copy').setAttribute('title','Copied');$('copy').setAttribute('aria-label','Copied');setTimeout(()=>{$('copy').title='Copy full report';$('copy').setAttribute('aria-label','Copy full report');},800);}catch{status('Select and copy the report manually.',true);}};
+$('cflags').onchange=()=>{if(!busy&&loaded){epoch++;const source=loaded;start({type:'analyze',...source,cflags:$('cflags').value},m=>{analysis=m;const prev=$('target').value;$('target').replaceChildren(...m.targets.map(t=>new Option(t.name+' — '+t.type,t.name)));const driver=$('driver').value,choices=depChoices;if(m.targets.some(t=>t.name===prev)){$('target').value=prev;selectTarget();$('driver').value=driver;depChoices=choices;renderDeps();}else selectTarget();status(m.targets.length+' functions discovered');});}};
+scheduleOpen();
 </script></html>
